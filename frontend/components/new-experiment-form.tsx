@@ -1,0 +1,61 @@
+"use client";
+
+import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Database, FlaskConical, Info, LockKeyhole, Play, ServerCog } from "lucide-react";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+const steps = ["Select Dataset", "Configure Perturbation", "Model Configuration", "Review and Run"];
+
+interface FormState { name: string; type: string; compound: string; concentration: string; unit: string; cellType: string }
+
+const initialForm: FormState = { name: "Panobinostat response analysis", type: "Drug treatment", compound: "Panobinostat", concentration: "0.5", unit: "µM", cellType: "A549" };
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return <label className="block"><span className="mb-1.5 block text-sm font-semibold text-slate-700">{label}</span>{children}{hint && <span className="mt-1.5 block text-xs text-slate-400">{hint}</span>}</label>;
+}
+
+export function NewExperimentForm() {
+  const [step, setStep] = useState(0);
+  const [form, setForm] = useState<FormState>(initialForm);
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({});
+  const [runAttempted, setRunAttempted] = useState(false);
+
+  function update(key: keyof FormState, value: string) { setForm((current) => ({ ...current, [key]: value })); setErrors((current) => ({ ...current, [key]: undefined })); }
+  function validate() {
+    const nextErrors: Partial<Record<keyof FormState, string>> = {};
+    if (!form.name.trim()) nextErrors.name = "Enter an experiment name.";
+    if (!form.compound.trim()) nextErrors.compound = "Enter a compound name.";
+    if (!form.concentration || Number(form.concentration) <= 0) nextErrors.concentration = "Enter a concentration greater than zero.";
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+  function next() { if (step === 1 && !validate()) return; setStep((value) => Math.min(value + 1, 3)); }
+  function run() { if (!validate()) { setStep(1); return; } setRunAttempted(true); }
+
+  return (
+    <div className="grid gap-6 xl:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="xl:sticky xl:top-24 xl:self-start">
+        <ol className="grid grid-cols-4 gap-2 xl:grid-cols-1">
+          {steps.map((label, index) => <li key={label}><button onClick={() => index <= step && setStep(index)} className={cn("flex w-full flex-col items-center gap-2 rounded-lg p-2 text-center xl:flex-row xl:p-3 xl:text-left", index === step && "bg-white shadow-sm ring-1 ring-slate-200", index < step && "text-[#285d8f]")}><span className={cn("grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-bold", index < step ? "border-[#285d8f] bg-[#285d8f] text-white" : index === step ? "border-[#285d8f] bg-blue-50 text-[#285d8f]" : "border-slate-200 bg-white text-slate-400")}>{index < step ? <Check size={13} /> : index + 1}</span><span className={cn("hidden text-sm font-medium xl:block", index > step && "text-slate-400")}>{label}</span></button></li>)}
+        </ol>
+      </aside>
+
+      <Card className="min-h-[590px]">
+        <CardContent className="p-6 sm:p-8">
+          {step === 0 && <div><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#285d8f]">Step 1 of 4</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Select a dataset</h2><p className="mt-1 text-sm leading-6 text-slate-500">Only datasets with a verified workflow can be selected.</p></div><div className="grid gap-4 md:grid-cols-2"><button className="rounded-xl border-2 border-[#3771a5] bg-[#f7fbff] p-5 text-left"><div className="flex items-start justify-between"><span className="grid h-10 w-10 place-items-center rounded-lg bg-[#e3eef8] text-[#285d8f]"><Database size={18} /></span><span className="flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-700"><CheckCircle2 size={12} />Compatible</span></div><h3 className="mt-5 font-semibold text-slate-950">Tahoe-100M</h3><p className="mt-1.5 text-sm leading-6 text-slate-500">Single-cell drug perturbation dataset used by the initial research workflow.</p><p className="mt-5 text-xs font-semibold text-[#285d8f]">Selected dataset</p></button><div className="rounded-xl border border-slate-200 bg-slate-50 p-5 opacity-75"><div className="flex items-start justify-between"><span className="grid h-10 w-10 place-items-center rounded-lg bg-white text-slate-400"><Database size={18} /></span><span className="flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-500"><LockKeyhole size={12} />Coming soon</span></div><h3 className="mt-5 font-semibold text-slate-700">Additional datasets</h3><p className="mt-1.5 text-sm leading-6 text-slate-500">Hidden until decoder and normalization compatibility are verified.</p></div></div><div className="mt-5 flex gap-3 rounded-lg border border-blue-100 bg-blue-50/60 p-4 text-sm text-blue-800"><Info size={17} className="mt-0.5 shrink-0" /><p>Dataset statistics are not displayed until confirmed against source documentation.</p></div></div>}
+
+          {step === 1 && <div><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#285d8f]">Step 2 of 4</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Configure perturbation</h2><p className="mt-1 text-sm leading-6 text-slate-500">Define the compound and experimental context for this research run.</p></div><div className="grid gap-5 sm:grid-cols-2"><div className="sm:col-span-2"><Field label="Experiment name"><Input value={form.name} onChange={(event) => update("name", event.target.value)} aria-invalid={Boolean(errors.name)} />{errors.name && <p className="mt-1 text-xs text-red-600">{errors.name}</p>}</Field></div><Field label="Perturbation type"><select value={form.type} onChange={(event) => update("type", event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-blue-400"><option>Drug treatment</option></select></Field><Field label="Cell type" hint="Fixed for the initial supported workflow."><select value={form.cellType} onChange={(event) => update("cellType", event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 text-sm text-slate-600 outline-none"><option>A549</option></select></Field><Field label="Drug compound"><Input value={form.compound} onChange={(event) => update("compound", event.target.value)} />{errors.compound && <p className="mt-1 text-xs text-red-600">{errors.compound}</p>}</Field><div className="grid grid-cols-[1fr_100px] gap-3"><Field label="Concentration"><Input type="number" min="0" step="0.1" value={form.concentration} onChange={(event) => update("concentration", event.target.value)} />{errors.concentration && <p className="mt-1 text-xs text-red-600">{errors.concentration}</p>}</Field><Field label="Unit"><select value={form.unit} onChange={(event) => update("unit", event.target.value)} className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm"><option>µM</option></select></Field></div></div><div className="mt-6 flex gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-800"><AlertTriangle size={17} className="mt-0.5 shrink-0" /><p>This demonstration configuration is for computational research only. It is not a dose recommendation or clinical guidance.</p></div></div>}
+
+          {step === 2 && <div><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#285d8f]">Step 3 of 4</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Model configuration</h2><p className="mt-1 text-sm leading-6 text-slate-500">The compatible model and decoder are fixed for this workflow.</p></div><div className="overflow-hidden rounded-xl border border-slate-200"><div className="flex items-start gap-4 border-b border-slate-200 bg-slate-50/70 p-5"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#e5eef6] text-[#285d8f]"><ServerCog size={20} /></span><div><h3 className="font-semibold text-slate-950">CellGemma E4B</h3><p className="mt-1 text-sm text-slate-500">Specialized perturbation-prediction model · research use only</p></div></div><dl className="grid sm:grid-cols-2"><div className="border-b border-slate-100 p-5 sm:border-r"><dt className="text-xs font-medium text-slate-400">Expression decoder</dt><dd className="mt-1.5 text-sm font-semibold text-slate-800">Tahoe ExpressionDecoder</dd></div><div className="border-b border-slate-100 p-5"><dt className="text-xs font-medium text-slate-400">Inference environment</dt><dd className="mt-1.5 text-sm font-semibold text-slate-800">Not connected in frontend prototype</dd></div><div className="p-5 sm:border-r"><dt className="text-xs font-medium text-slate-400">Model version</dt><dd className="mt-1.5 text-sm font-semibold text-slate-800">Will be pinned before backend integration</dd></div><div className="p-5"><dt className="text-xs font-medium text-slate-400">Dataset compatibility</dt><dd className="mt-1.5 flex items-center gap-2 text-sm font-semibold text-teal-700"><CheckCircle2 size={15} />Supported prototype pairing</dd></div></dl></div><p className="mt-5 text-xs leading-5 text-slate-500">These values are informational and cannot be edited. This prevents unsupported model–decoder combinations.</p></div>}
+
+          {step === 3 && <div><div className="mb-7"><p className="text-xs font-bold uppercase tracking-[0.08em] text-[#285d8f]">Step 4 of 4</p><h2 className="mt-2 text-xl font-semibold text-slate-950">Review and run</h2><p className="mt-1 text-sm leading-6 text-slate-500">Confirm the research configuration before creating the experiment.</p></div><div className="rounded-xl border border-slate-200"><div className="grid gap-5 border-b border-slate-200 p-5 sm:grid-cols-2"><div><p className="text-xs text-slate-400">Experiment</p><p className="mt-1 text-sm font-semibold text-slate-800">{form.name}</p></div><div><p className="text-xs text-slate-400">Dataset</p><p className="mt-1 text-sm font-semibold text-slate-800">Tahoe-100M</p></div><div><p className="text-xs text-slate-400">Perturbation</p><p className="mt-1 text-sm font-semibold text-slate-800">{form.compound} · {form.concentration} {form.unit}</p></div><div><p className="text-xs text-slate-400">Cell context</p><p className="mt-1 text-sm font-semibold text-slate-800">{form.cellType}</p></div><div><p className="text-xs text-slate-400">Model</p><p className="mt-1 text-sm font-semibold text-slate-800">CellGemma E4B</p></div><div><p className="text-xs text-slate-400">Decoder</p><p className="mt-1 text-sm font-semibold text-slate-800">Tahoe ExpressionDecoder</p></div></div><div className="flex gap-3 bg-[#f8fafc] p-5"><FlaskConical size={18} className="mt-0.5 shrink-0 text-[#285d8f]" /><p className="text-sm leading-6 text-slate-600">The model will produce a ranked list of predicted gene changes. The decoder will later convert these into expression and log-fold-change values. Results require experimental validation.</p></div></div>{runAttempted && <div role="alert" className="mt-5 flex gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4"><ServerCog size={18} className="mt-0.5 shrink-0 text-blue-700" /><div><p className="text-sm font-semibold text-blue-900">Configuration is valid</p><p className="mt-1 text-sm leading-6 text-blue-700">Experiment execution is disabled until the real inference API is connected. No fake prediction was created.</p></div></div>}<Button size="lg" className="mt-6 w-full sm:w-auto" onClick={run}><Play size={16} />Run Experiment</Button></div>}
+
+          <div className="mt-10 flex items-center justify-between border-t border-slate-200 pt-6"><Button variant="ghost" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0}><ArrowLeft size={15} />Back</Button>{step < 3 && <Button onClick={next}>Continue <ArrowRight size={15} /></Button>}</div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
